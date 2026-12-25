@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 const {existsSync} = require(`fs`);
-const {createRequire, register} = require(`module`);
+const {createRequire, register, registerHooks} = require(`module`);
 const {resolve} = require(`path`);
 const {pathToFileURL} = require(`url`);
 
@@ -16,10 +16,13 @@ const isPnpLoaderEnabled = existsSync(absPnpLoaderPath);
 
 if (existsSync(absPnpApiPath)) {
   if (!process.versions.pnp) {
-    // Setup the environment to be able to require typescript/unstable/ast
+    // Setup the environment to be able to require typescript/ast
     require(absPnpApiPath).setup();
     if (isPnpLoaderEnabled && register) {
       register(pathToFileURL(absPnpLoaderPath));
+    } else if (isPnpLoaderEnabled && registerHooks) {
+      // Without `module.register`, the loader registers its hooks when evaluated
+      require(absPnpLoaderPath);
     }
   }
 }
@@ -28,5 +31,5 @@ const wrapWithUserWrapper = existsSync(absUserWrapperPath)
   ? exports => absRequire(absUserWrapperPath)(exports)
   : exports => exports;
 
-// Defer to the real typescript/unstable/ast your application uses
-module.exports = wrapWithUserWrapper(absRequire(`typescript/unstable/ast`));
+// Defer to the real typescript/ast your application uses
+module.exports = wrapWithUserWrapper(absRequire(`typescript/ast`));
